@@ -1,0 +1,15 @@
+{
+  "name": "kng-redeem",
+  "version": "1.0.0",
+  "private": true,
+  "description": "File-based CDK redemption service.",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "start:bg": "node scripts/start-server.js",
+    "test:smoke": "node scripts/smoke-test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

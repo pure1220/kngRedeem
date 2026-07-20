@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>CDK 兑换</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        color: #171717;
+        background: #f4f6f8;
+        font-family: Arial, "Microsoft YaHei", sans-serif;
+      }
+
+      main {
+        width: min(760px, calc(100% - 32px));
+        margin: 0 auto;
+        padding: 52px 0;
+      }
+
+      .panel {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+        overflow: hidden;
+      }
+
+      .header {
+        padding: 28px;
+        border-bottom: 1px solid #e2e8f0;
+      }
+
+      h1 {
+        margin: 0 0 8px;
+        font-size: 28px;
+        line-height: 1.2;
+      }
+
+      .site {
+        margin: 0;
+        color: #475569;
+        line-height: 1.6;
+      }
+
+      .site strong {
+        color: #1d4ed8;
+      }
+
+      .form {
+        display: grid;
+        gap: 14px;
+        padding: 28px;
+      }
+
+      label {
+        color: #334155;
+        font-size: 14px;
+        font-weight: 700;
+      }
+
+      input {
+        width: 100%;
+        min-height: 48px;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        padding: 0 14px;
+        color: #0f172a;
+        font-size: 18px;
+        letter-spacing: 0;
+        text-transform: uppercase;
+      }
+
+      input:focus {
+        border-color: #2563eb;
+        outline: 3px solid rgba(37, 99, 235, 0.16);
+      }
+
+      button {
+        min-height: 48px;
+        border: 0;
+        border-radius: 6px;
+        background: #1d4ed8;
+        color: #ffffff;
+        cursor: pointer;
+        font-size: 16px;
+        font-weight: 700;
+      }
+
+      button:disabled {
+        cursor: not-allowed;
+        opacity: 0.65;
+      }
+
+      .message {
+        min-height: 24px;
+        color: #475569;
+        line-height: 1.5;
+      }
+
+      .message.error {
+        color: #b91c1c;
+      }
+
+      .result {
+        display: none;
+        padding: 0 28px 28px;
+      }
+
+      .result.visible {
+        display: block;
+      }
+
+      .summary {
+        margin: 0 0 12px;
+        color: #166534;
+        font-weight: 700;
+      }
+
+      textarea {
+        width: 100%;
+        min-height: 260px;
+        resize: vertical;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        padding: 14px;
+        color: #111827;
+        background: #f8fafc;
+        font-family: Consolas, Monaco, monospace;
+        font-size: 14px;
+        line-height: 1.5;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section class="panel">
+        <div class="header">
+          <h1>CDK 兑换</h1>
+          <p class="site">兑换地址：<strong id="host"></strong></p>
+        </div>
+
+        <form class="form" id="redeemForm">
+          <label for="cdk">兑换 CDK</label>
+          <input id="cdk" name="cdk" placeholder="JQL8YZZHH3MR-10" autocomplete="off" required>
+          <button id="submit" type="submit">立即兑换</button>
+          <div class="message" id="message"></div>
+        </form>
+
+        <div class="result" id="result">
+          <p class="summary" id="summary"></p>
+          <textarea id="accounts" readonly></textarea>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      const form = document.getElementById('redeemForm');
+      const input = document.getElementById('cdk');
+      const submit = document.getElementById('submit');
+      const message = document.getElementById('message');
+      const result = document.getElementById('result');
+      const summary = document.getElementById('summary');
+      const accounts = document.getElementById('accounts');
+      const host = document.getElementById('host');
+
+      host.textContent = 'http://118.89.30.247:8080/';
+
+      fetch('/api/config')
+        .then((response) => response.ok ? response.json() : null)
+        .then((config) => {
+          if (config && config.redeemBaseUrl) {
+            host.textContent = config.redeemBaseUrl;
+          }
+        })
+        .catch(() => {});
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const cdk = input.value.trim().toUpperCase();
+        if (!cdk) return;
+
+        submit.disabled = true;
+        message.className = 'message';
+        message.textContent = '正在兑换...';
+        result.className = 'result';
+        accounts.value = '';
+
+        try {
+          const response = await fetch('/api/redeem', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ cdk })
+          });
+          const data = await response.json();
+
+          if (!response.ok) {
+            throw new Error(data.error || '兑换失败');
+          }
+
+          message.textContent = '';
+          summary.textContent = `兑换成功，数量：${data.qty}`;
+          accounts.value = data.accounts.join('\n');
+          result.className = 'result visible';
+        } catch (error) {
+          message.className = 'message error';
+          message.textContent = error.message;
+        } finally {
+          submit.disabled = false;
+        }
+      });
+    </script>
+  </body>
+</html>
